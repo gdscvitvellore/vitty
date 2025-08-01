@@ -10,16 +10,20 @@ import { useAuthStore } from "./store/authStore";
 import Profile from "./components/Profile";
 import { useShowProfileStore } from "./store/profileStore";
 import { useLoadingStore } from "./store/useLoadingStore";
+import AccountDelete from "./pages/AccountDelete";
 
 const App: React.FC = () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const deleteParam = urlParams.get("delete");
+
   const firebaseConfig = {
-    apiKey: "AIzaSyCm61E2xdQgQJGaOupsnEiARFhk2FNmub4",
-    authDomain: "vitty-dscvit.firebaseapp.com",
-    projectId: "vitty-dscvit",
-    storageBucket: "vitty-dscvit.appspot.com",
-    messagingSenderId: "272763363329",
-    appId: "1:272763363329:web:03c63b25f47d2414e2e000",
-    measurementId: "G-8KRDV5SK87",
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
   };
 
   initializeApp(firebaseConfig);
@@ -30,9 +34,7 @@ const App: React.FC = () => {
   useEffect(() => {
     const auth = getAuth();
     onAuthStateChanged(auth, (user1) => {
-      console.log(user1, "user1");
       if (user1 !== null) {
-        console.log(user1);
         localStorage.setItem("uuid", user1.uid || "");
         localStorage.setItem("profile", user1.photoURL || "");
         localStorage.setItem("name", user1.displayName || "");
@@ -46,15 +48,10 @@ const App: React.FC = () => {
       } else {
         localStorage.setItem("name", "");
         initializeFromLocalStorge();
-        console.log("user is null from app.tsx");
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoggedIn, login]);
-
-  useEffect(() => {
-    initializeFromLocalStorge();
-  }, [initializeFromLocalStorge]);
 
   useEffect(() => {
     document.title = "VITTY";
@@ -62,7 +59,9 @@ const App: React.FC = () => {
 
   return (
     <Template>
-      {isLoading ? (
+      {deleteParam == "true" ? (
+        <AccountDelete />
+      ) : isLoading ? (
         <Loader />
       ) : uuid === "" ? (
         <LoginPage />
@@ -71,6 +70,7 @@ const App: React.FC = () => {
       ) : (
         <Dashboard />
       )}
+
       {showProfile && <Profile />}
     </Template>
   );

@@ -1,11 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import axios from "axios";
-import { TimeTable } from "../store/authStore";
+import axios, { AxiosError } from "axios";
+import { campusType, TimeTable } from "../store/authStore";
 import { Course } from "../store/authStore";
 
-const baseURL = "https://vitty-api.dscvit.com";
+const baseURL = "https://api-vitty.dscvit.com"; 
 
-export const parseAndReturn = async (raw: string, apiKey: string): Promise<TimeTable> => {
+export const parseAndReturn = async (
+  raw: string,
+  apiKey: string,
+  campus: NonNullable<campusType>
+): Promise<TimeTable> => {
   // const corsProxyUrl = "https://cors-anywhere.herokuapp.com/";
   const remoteApiUrl = `${baseURL}/api/v2/timetable/parse`;
   // const url = `${corsProxyUrl}${remoteApiUrl}`;
@@ -16,10 +20,13 @@ export const parseAndReturn = async (raw: string, apiKey: string): Promise<TimeT
 
   const data = {
     timetable: raw,
+    campus: campus,
   };
 
   try {
-    const response = await axios.post(remoteApiUrl, data, { headers: myHeaders });
+    const response = await axios.post(remoteApiUrl, data, {
+      headers: myHeaders,
+    });
     return response.data;
   } catch (e) {
     return { timetable: null };
@@ -75,7 +82,6 @@ export const uploadText = async (
     const response = await axios.post(remoteApiUrl, data, {
       headers: myHeaders,
     });
-    console.log(response.data, "from uploadText");
     return response.data;
   } catch (e) {
     return { error: e };
@@ -115,7 +121,6 @@ export const getTimetable = async (
   apiKey: string
 ): Promise<any> => {
   const remoteApiUrl = `${baseURL}/api/v2/timetable/${username}`;
-  console.log(apiKey);
   const headers = {
     Authorization: `Token ${apiKey}`,
   };
@@ -123,8 +128,6 @@ export const getTimetable = async (
   try {
     const response = await axios.get(remoteApiUrl, { headers: headers });
     const data = response.data;
-    console.log("gettimetable data");
-    console.log(data);
     if (data === null) {
       return "empty timetable";
     } else {
@@ -167,15 +170,18 @@ export const getToken = async (uuid: string): Promise<any> => {
 
 export const signIn = async (
   uuid: string,
-  regNo: string,
-  username: string
+  reg_no: string,
+  username: string,
+  campus: campusType
 ): Promise<any> => {
-  const data = {
+  const data: { uuid: string; username: string; campus: campusType; reg_no?: string } = {
     uuid: uuid,
-    reg_no: regNo,
     username: username,
+    campus: campus,
   };
-
+  if (reg_no != "") {
+    data.reg_no = reg_no;
+  }
   const myHeaders = {
     "Content-Type": "application/json",
   };
@@ -187,8 +193,25 @@ export const signIn = async (
       { headers: myHeaders }
     );
     return response.data;
-  } catch (e) {
+  } catch (e: any) {
     console.log(e);
-    return { e };
+    return { detail: e.response?.data?.detail };
+  }
+};
+
+export const deleteUserAccount = async (username: string, token: string): Promise<any> => {
+  try {
+    const response = await fetch(
+      `${baseURL}/api/v2/users/${username}`,
+      {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Token ${token}`,
+        },
+      }
+    );
+    return await response.json();
+  } catch (e) {
+    return { detail: `Error deleting user: ${e}` };
   }
 };

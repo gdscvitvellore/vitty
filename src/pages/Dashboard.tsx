@@ -7,7 +7,8 @@ import { useAuthStore } from "../store/authStore";
 import Loader from "../components/Loader";
 
 export default function Dashboard() {
-  const { uuid, username, updateToken, updateUsername, token } = useAuthStore();
+  const { uuid, username, updateToken, updateUsername, token, campus, updateCampus } = useAuthStore();
+  var userExists = false;
   useEffect(() => {
     if(uuid === "") return;
     checkUserExists(uuid).then((res) => {
@@ -16,16 +17,20 @@ export default function Dashboard() {
       } else {
         getToken(uuid).then((data) => {
             if (data) {
-                console.log(data);
                 updateUsername(data.username);
                 updateToken(data.token);
+                if(data.campus) {
+                    updateCampus(data.campus);
+                }
+                userExists = true;
                 localStorage.setItem("email", data.email);
+                localStorage.setItem("username", data.username);
+                localStorage.setItem("token", data.token);
             } else {
                 window.alert("Some error occured");
             }
             }
         );
-        console.log(res.detail);
       }
     });
   }, [username, token, uuid, updateToken, updateUsername]);
@@ -34,8 +39,8 @@ export default function Dashboard() {
       {
         username === null
           ? <Loader />
-          : username === ""
-            ? <GetUserName />
+          : username === "" || campus == null
+            ? <GetUserName userExists={userExists}/>
             : <Timetable />
       }
     </div>
