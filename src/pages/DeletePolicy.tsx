@@ -42,7 +42,7 @@ const DeletePolicy: React.FC = () => (
         <p className="text-base text-blue-200 mb-8">
           For more details, please see our{" "}
           <a
-            href="/privacy"
+            href="https://www.dscvit.com/privacy-policy.html"
             className="underline text-blue-300 hover:text-blue-200"
           >
             Privacy Policy
