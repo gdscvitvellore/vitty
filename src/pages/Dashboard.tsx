@@ -1,13 +1,16 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { checkUserExists, getToken } from "../utils/apicalls";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import GetUserName from "../components/GetUserName"
 import Timetable from "./TimeTable";
 import { useAuthStore } from "../store/authStore";
 import Loader from "../components/Loader";
+import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
-  const { uuid, username, updateToken, updateUsername, token } = useAuthStore();
+  const { uuid, username, updateToken, updateUsername, token, campus, updateCampus } = useAuthStore();
+  const navigate = useNavigate();
+  const [userExists, setUserExists] = useState<boolean>(false);
   useEffect(() => {
     if(uuid === "") return;
     checkUserExists(uuid).then((res) => {
@@ -16,27 +19,31 @@ export default function Dashboard() {
       } else {
         getToken(uuid).then((data) => {
             if (data) {
-                console.log(data);
                 updateUsername(data.username);
                 updateToken(data.token);
-                localStorage.setItem("email", data.email);
+                if(data.campus) {
+                    updateCampus(data.campus);
+                }
+                setUserExists(true);
             } else {
-                window.alert("Some error occured");
             }
             }
         );
-        console.log(res.detail);
       }
     });
-  }, [username, token, uuid, updateToken, updateUsername]);
+  }, [uuid]);
   return (
     <div className="h-full w-full">
       {
-        username === null
-          ? <Loader />
-          : username === ""
-            ? <GetUserName />
-            : <Timetable />
+        username === null ? (
+          <Loader />
+        ) : username === "" ? (
+          <GetUserName userExists={userExists}/>
+        ) : campus == null ? (
+          <GetUserName userExists={true}/>
+        ) : (
+          <Timetable />
+        )
       }
     </div>
   );

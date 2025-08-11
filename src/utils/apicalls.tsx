@@ -1,11 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import axios from "axios";
-import { TimeTable } from "../store/authStore";
-import { Course } from "../store/authStore";
+import axios, { AxiosError } from "axios";
+import { campusType } from "../store/authStore";
+import { Course, TimeTable } from "../store/TimeTableStore";
 
-const baseURL = "https://vitty-api.dscvit.com";
+const baseURL = import.meta.env.VITE_BASE_URL; 
 
-export const parseAndReturn = async (raw: string, apiKey: string): Promise<TimeTable> => {
+
+export const parseAndReturn = async (
+  raw: string,
+  apiKey: string,
+  campus: NonNullable<campusType>
+): Promise<TimeTable> => {
   // const corsProxyUrl = "https://cors-anywhere.herokuapp.com/";
   const remoteApiUrl = `${baseURL}/api/v2/timetable/parse`;
   // const url = `${corsProxyUrl}${remoteApiUrl}`;
@@ -16,10 +21,13 @@ export const parseAndReturn = async (raw: string, apiKey: string): Promise<TimeT
 
   const data = {
     timetable: raw,
+    campus: campus,
   };
 
   try {
-    const response = await axios.post(remoteApiUrl, data, { headers: myHeaders });
+    const response = await axios.post(remoteApiUrl, data, {
+      headers: myHeaders,
+    });
     return response.data;
   } catch (e) {
     return { timetable: null };
@@ -48,7 +56,6 @@ export const checkUserExists = async (username: string): Promise<any> => {
     if (e.response?.status === 400) {
       return e.response?.data;
     } else {
-      console.log(e);
       return {};
     }
   }
@@ -75,7 +82,6 @@ export const uploadText = async (
     const response = await axios.post(remoteApiUrl, data, {
       headers: myHeaders,
     });
-    console.log(response.data, "from uploadText");
     return response.data;
   } catch (e) {
     return { error: e };
@@ -104,7 +110,6 @@ export const isAvailable = async (username: string): Promise<any> => {
     if (axios.isAxiosError(e) && e.response?.status === 400) {
       return e.response?.data ?? { error: e };
     } else {
-      console.log(e);
       return {};
     }
   }
@@ -115,7 +120,6 @@ export const getTimetable = async (
   apiKey: string
 ): Promise<any> => {
   const remoteApiUrl = `${baseURL}/api/v2/timetable/${username}`;
-  console.log(apiKey);
   const headers = {
     Authorization: `Token ${apiKey}`,
   };
@@ -123,15 +127,12 @@ export const getTimetable = async (
   try {
     const response = await axios.get(remoteApiUrl, { headers: headers });
     const data = response.data;
-    console.log("gettimetable data");
-    console.log(data);
     if (data === null) {
       return "empty timetable";
     } else {
       return data;
     }
   } catch (e) {
-    console.log(e);
     return { error: e };
   }
 };
@@ -160,22 +161,24 @@ export const getToken = async (uuid: string): Promise<any> => {
     const data = await response.json();
     return data;
   } catch (e) {
-    console.log(e);
     return { e };
   }
 };
 
 export const signIn = async (
   uuid: string,
-  regNo: string,
-  username: string
+  reg_no: string,
+  username: string,
+  campus: campusType
 ): Promise<any> => {
-  const data = {
+  const data: { uuid: string; username: string; campus: campusType; reg_no?: string } = {
     uuid: uuid,
-    reg_no: regNo,
     username: username,
+    campus: campus,
   };
-
+  if (reg_no != "") {
+    data.reg_no = reg_no;
+  }
   const myHeaders = {
     "Content-Type": "application/json",
   };
@@ -187,8 +190,46 @@ export const signIn = async (
       { headers: myHeaders }
     );
     return response.data;
+  } catch (e: any) {
+    return { detail: e.response?.data?.detail };
+  }
+};
+
+export const patchCampus = async(campus: string, apiKey: string): Promise<any> => {
+  const myHeaders = {
+    "Content-Type": "application/json",
+    Authorization: `Token ${apiKey}`,
+  };
+
+  const data = {
+    campus: campus,
+  };
+
+  try {
+    const response = await axios.patch(
+      `${baseURL}/api/v2/users/campus/`,
+      data,
+      { headers: myHeaders }
+    );
+    return response.data;
+  } catch (e: any) {
+    return { detail: e.response?.data?.detail || "Error updating campus" };
+  }
+};
+
+export const deleteUserAccount = async (username: string, token: string): Promise<any> => {
+  try {
+    const response = await fetch(
+      `${baseURL}/api/v2/users/${username}`,
+      {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Token ${token}`,
+        },
+      }
+    );
+    return await response.json();
   } catch (e) {
-    console.log(e);
-    return { e };
+    return { detail: `Error deleting user: ${e}` };
   }
 };
